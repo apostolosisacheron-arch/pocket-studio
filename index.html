@@ -54,6 +54,14 @@ input[type=range].wide{height:42px}
 .knob{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a2833,#121116);border:1px solid var(--line);position:relative;touch-action:none;cursor:ns-resize;box-shadow:0 3px 10px rgba(0,0,0,.5)}
 .knob .ind{position:absolute;left:50%;bottom:50%;width:3px;height:44%;background:var(--acc);border-radius:2px;transform-origin:50% 100%;pointer-events:none}
 .knobV{font-size:11px;color:var(--acc);text-align:center;min-height:14px}
+.sldwrap{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:138px;flex:1 1 138px;width:100%;background:#121116;border:1px solid var(--line);border-radius:10px;padding:6px 9px 1px;box-sizing:border-box}
+.sldwrap.sm{min-width:94px;flex:1 1 94px;padding:4px 7px 0}
+.sldtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sldtop label{white-space:nowrap}
+.sldwrap .knobV{text-align:right;min-height:0}
+input.sld{width:100%;height:30px;accent-color:var(--acc);margin:0;background:transparent;cursor:pointer}
+.krow>span{flex:1 1 150px;display:block;min-width:0}
+.k{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .fader{width:54px;height:150px;background:#0d0c11;border:1px solid var(--line);border-radius:10px;position:relative;touch-action:none;cursor:ns-resize;margin:0 auto;flex:0 0 auto}
 .fader.sm{height:118px}
 .fader .rail{position:absolute;left:50%;top:10px;bottom:10px;width:4px;margin-left:-2px;background:#2c2a35;border-radius:2px}
@@ -159,7 +167,7 @@ input[type=range].wide{height:42px}
 
 <section id="s-console">
  <div class="card"><h2>🎚️ The Console — record-label table</h2>
-  <p style="color:var(--mut);font-size:13px;margin:0 0 8px">Every sound on its own channel strip: tall fader, pan and 3-band EQ knobs, mute and solo, and a live meter fed by that strip's own signal. This desk and the Studio tab are two faces on the same controls — move a fader here and the track moves there too. Console settings save with the project.</p>
+  <p style="color:var(--mut);font-size:13px;margin:0 0 8px">Every sound on its own channel strip: tall fader, pan and 3-band EQ sliders, mute and solo, and a live meter fed by that strip's own signal. This desk and the Studio tab are two faces on the same controls — move a fader here and the track moves there too. Console settings save with the project.</p>
   <div class="desk" id="desk"></div></div>
 </section>
 
@@ -334,7 +342,7 @@ $('style').addEventListener('change',()=>{loadStyle($('style').value);snap()});
 function drawSeq(){const q=$('seq');q.innerHTML='';q.style.gridTemplateColumns='48px repeat('+S.steps+',1fr)';DR.forEach(d=>{const l=document.createElement('div');l.textContent=d;q.appendChild(l);S.grid[d].forEach((on,i)=>{const c=document.createElement('div');c.className='st'+(on?' on':'');c.dataset.i=i;c.addEventListener('click',()=>{S.grid[d][i]=!S.grid[d][i];c.classList.toggle('on');snap()});q.appendChild(c)})});
  PARTS.forEach(p=>{const l=document.createElement('div');l.textContent=p.name;l.style.color='var(--acc)';q.appendChild(l);const pat=S.steps===32?p.p32:p.p16;pat.forEach((on,i)=>{const c=document.createElement('div');c.className='st'+(on?' on':'');c.dataset.i=i;c.addEventListener('click',()=>{pat[i]=!pat[i];c.classList.toggle('on');snap()});q.appendChild(c)})})}
 const mtof=m=>440*Math.pow(2,(m-69)/12);
-function voice(c,out,f,t,dur,type,vol,cut){const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();o.type=type;o.frequency.value=f;fl.frequency.value=cut;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.02);g.gain.setValueAtTime(vol,t+dur*0.8);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(fl).connect(g).connect(out);o.start(t);o.stop(t+dur+0.05)}
+function voice(c,out,f,t,dur,type,vol,cut){const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();o.type=type;o.frequency.value=f;fl.frequency.value=cut;fl.Q.value=+$('res').value;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.02);g.gain.setValueAtTime(vol,t+dur*0.8);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(fl).connect(g).connect(out);o.start(t);o.stop(t+dur+0.05)}
 function harmony(c,out,step,bar,t,sp,chArr,grid,buses){const CHD=chArr||S.ch;if(!CHD.length)return;const k=NN.indexOf($('key').value),[r,q]=CHD[bar%CHD.length],root=48+k+r;const co=(buses&&buses.Chords)?buses.Chords.inp:out,bo=(buses&&buses.Bass)?buses.Bass.inp:out;
  if($('chordsOn').checked&&step===0)[0,q==='m'?3:4,7].forEach(iv=>voice(c,co,mtof(root+12+iv),t,sp*16,'triangle',0.06,2500));
  if($('bassOn').checked&&(grid||S.grid).Kick[step])voice(c,bo,mtof(root-12),t,sp*2,'sawtooth',0.18,600)}
@@ -349,7 +357,7 @@ function playPart(c,p,step,bar,t,sp,chArr,buses,dest){const CHD=chArr||S.ch;if(!
  else voice(c,out,mtof(root+cfg.oct),t,sp*3,cfg.synth?$('wave').value:cfg.wave,cfg.vol,cfg.synth?+$('cut').value:cfg.cut)}
 function sched(){const c=A(),sp=60/$('bpm').value/4;while(nextT<c.currentTime+0.12){
  const sec=(songMode&&ARR[secIdx])?ARR[secIdx]:null,grid=sec?(S.steps===32?sec.p32:sec.p16):S.grid,chArr=sec?sec.ch:null;
- const t=nextT+(step%2?sp*SET.swing/200:0);
+ const t=nextT+(step%2?sp*SET.swing/100:0);
  DR.forEach(d=>{if(grid[d]&&grid[d][step])drum(d,t)});
  harmony(c,M.in,step,bar,t,sp,chArr,grid,PB);
  PARTS.forEach(p=>{const pat=S.steps===32?p.p32:p.p16;if(pat[step])playPart(c,p,step,bar,t,sp,chArr,PB)});
@@ -390,7 +398,7 @@ function drawTracks(){const w=$('tracks');w.innerHTML='';if(!tracks.length){w.in
  tracks.forEach((t,i)=>{const d=document.createElement('div');d.className='trk';
  d.innerHTML=`<div class="row" style="justify-content:space-between"><b>${i+1}. ${t.name.replace(/[<>&]/g,'')}${t.backing?' 🎧':''}</b><span><button class="b alt" data-a="bk">${t.backing?'🎧 Backing ✓':'🎧 Use as backing'}</button> <button class="b alt" data-a="lp">${t.loop?'🔁 Loop ✓':'🔁 Loop'}</button> <button class="b alt" data-a="so">${t.solo?'🟡 Solo ✓':'⚪ Solo'}</button> <button class="b alt" data-a="m">${t.mute?'🔇':'🔊'}</button> <button class="b alt" data-a="x">🗑</button></span></div>
  <div style="display:flex;gap:10px;margin-top:6px"><div data-fader></div><div style="flex:1;min-width:0"><canvas class="lane"></canvas>
- <div class="row" style="margin-top:4px"><span data-pan></span><span style="font-size:12px;color:var(--mut)">Pan knob · EQ in the Pro EQ panel below · drag the wave to move the clip</span></div></div></div>
+ <div class="row" style="margin-top:4px"><span data-pan></span><span style="font-size:12px;color:var(--mut)">Pan slider · EQ in the Pro EQ panel below · drag the wave to move the clip</span></div></div></div>
  <details><summary>🎛️ Pro EQ</summary><div class="krow" data-eq></div></details>
  <details><summary>✂️ Trim &amp; position</summary><label>Trim start</label><input type="range" class="wide" min="0" max="0.99" step="0.001" value="${t.ts}" data-k="ts"><label>Trim end</label><input type="range" class="wide" min="0.01" max="1" step="0.001" value="${t.te}" data-k="te"><label>Start time (seconds)</label><input type="range" class="wide" min="0" max="60" step="0.05" value="${t.off}" data-k="off"></details>
  <details><summary>🎤 Vocal tools</summary><label>Compressor (evens out loud and quiet)</label><input type="range" class="wide" min="0" max="40" value="${t.comp}" data-k="comp"><label>De-esser (softens harsh S sounds)</label><input type="range" class="wide" min="0" max="15" value="${t.deess}" data-k="deess">
@@ -442,7 +450,13 @@ function meter(){const cv=$('meter'),x=cv.getContext('2d'),d=new Uint8Array(128)
 
 /* ---------- synth keyboard ---------- */
 const kd=$('keys'),voices={};
-for(let i=0;i<25;i++){const n=NN[i%12],k=document.createElement('div');k.className='k'+(n.includes('#')?' bk':'');k.textContent=n.includes('#')?'':n;k.dataset.i=i;kd.appendChild(k)}
+const keyPtr={};
+function keyUp(pid){const k=keyPtr[pid];if(!k)return;delete keyPtr[pid];k.classList.remove('on');noteOff(+k.dataset.i)}
+window.addEventListener('pointerup',e=>keyUp(e.pointerId));window.addEventListener('pointercancel',e=>keyUp(e.pointerId));window.addEventListener('blur',()=>Object.keys(keyPtr).forEach(p=>keyUp(+p)));
+for(let i=0;i<25;i++){const n=NN[i%12],k=document.createElement('div');k.className='k'+(n.includes('#')?' bk':'');k.textContent=n.includes('#')?'':n;k.dataset.i=i;
+ k.addEventListener('pointerdown',e=>{e.preventDefault();if(keyPtr[e.pointerId]===k)return;keyPtr[e.pointerId]=k;k.classList.add('on');noteOn(i)});
+ k.addEventListener('pointerenter',e=>{if((e.buttons&1)&&keyPtr[e.pointerId]&&keyPtr[e.pointerId]!==k){const pv=keyPtr[e.pointerId];pv.classList.remove('on');noteOff(+pv.dataset.i);keyPtr[e.pointerId]=k;k.classList.add('on');noteOn(i)}});
+ kd.appendChild(k)}
 let lastFreq=0;const arpHeld={};let arpI=0,arpTimer=null;
 function noteOn(i){const c=A(),f=mtof((+$('oct').value+1)*12+i),t=c.currentTime;
  if(SET.arp){arpHeld[i]=f;startArp();return}
@@ -659,11 +673,20 @@ function makeBuses(c,dest){const B={};['Kick','Snare','Hats','Bass','Chords','Sy
 function refreshBus(n){if(!PB||!PB[n])return;const st=CH[n],b=PB[n],anySolo=Object.values(CH).some(x=>x.solo);b.inp.gain.value=(st.mute||(anySolo&&!st.solo))?0:st.vol;b.l.gain.value=st.eqL;b.md.gain.value=st.eqM;b.h.gain.value=st.eqH;b.p.pan.value=st.pan}
 function refreshAllBuses(){['Kick','Snare','Hats','Bass','Chords','Synth'].forEach(refreshBus)}
 const KNOBREG=[],FADERREG=[];
-function makeKnob(o){const w=document.createElement('div');w.className='kwrap';const lab=document.createElement('label');lab.textContent=o.label||'';const k=document.createElement('div');k.className='knob';k.dataset.control='knob';if(o.small){k.style.width='44px';k.style.height='44px'}const ind=document.createElement('div');ind.className='ind';k.appendChild(ind);const val=document.createElement('div');val.className='knobV';w.append(lab,k,val);let v=o.val;
- function face(){const p=(v-o.min)/(o.max-o.min);ind.style.transform='translateX(-50%) rotate('+(-135+p*270)+'deg)';val.textContent=o.fmt?o.fmt(v):Math.round(v*100)/100}
- k.addEventListener('pointerdown',e=>{e.preventDefault();try{k.setPointerCapture(e.pointerId)}catch(x){}const sy=e.clientY,sv=v;const mv=ev=>{v=Math.max(o.min,Math.min(o.max,sv+(sy-ev.clientY)/130*(o.max-o.min)));if(o.step)v=Math.round(v/o.step)*o.step;face();if(o.oninput)o.oninput(v)};const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);if(o.onchange)o.onchange(v)};k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up)});
- face();w._set=nv=>{v=+nv;face()};return w}
-function bindKnob(input,o){const k=makeKnob({min:+input.min,max:+input.max,step:o.step||0.01,val:+input.value,label:o.label,fmt:o.fmt,oninput:v=>{input.value=v;input.dispatchEvent(new Event('input'))},onchange:()=>input.dispatchEvent(new Event('change'))});KNOBREG.push({input,knob:k});return k}
+function makeKnob(o){const w=document.createElement('div');w.className='kwrap sldwrap'+(o.small?' sm':'');w.dataset.control='slider';
+ const top=document.createElement('div');top.className='sldtop';const lab=document.createElement('label');lab.textContent=o.label||'';const val=document.createElement('div');val.className='knobV';top.append(lab,val);
+ const inp=document.createElement('input');inp.type='range';inp.className='sld';inp.setAttribute('aria-label',o.label||'');
+ const lg=o.log&&o.max>o.min&&o.min>0,lspan=lg?Math.log(o.max/o.min):0;
+ inp.min=lg?0:o.min;inp.max=lg?1000:o.max;inp.step=lg?1:(o.step||'any');
+ const toVal=()=>lg?o.min*Math.exp(lspan*(+inp.value)/1000):+inp.value;
+ const toPos=v=>lg?Math.round(1000*Math.log(Math.max(o.min,Math.min(o.max,+v))/o.min)/lspan):+v;
+ let v=o.val;
+ function face(){val.textContent=o.fmt?o.fmt(v):Math.round(v*100)/100}
+ inp.addEventListener('input',()=>{v=toVal();face();if(o.oninput)o.oninput(v)});
+ inp.addEventListener('change',()=>{if(o.onchange)o.onchange(v)});
+ w.append(top,inp);inp.value=toPos(v);face();
+ w._set=nv=>{v=+nv;inp.value=toPos(v);face()};return w}
+function bindKnob(input,o){const k=makeKnob({min:+input.min,max:+input.max,step:o.step||0.01,val:+input.value,label:o.label,fmt:o.fmt,log:o.log,oninput:v=>{input.value=v;input.dispatchEvent(new Event('input'))},onchange:()=>input.dispatchEvent(new Event('change'))});KNOBREG.push({input,knob:k});return k}
 function makeFader(val,min,max,oninput,onchange){const w=document.createElement('div');w.className='fader';w.dataset.control='fader';const rail=document.createElement('div');rail.className='rail';const cap=document.createElement('div');cap.className='cap';w.append(rail,cap);let v=val;
  function face(){const p=(v-min)/(max-min);cap.style.bottom='calc(8px + '+p+' * (100% - 42px))'}
  w.addEventListener('pointerdown',e=>{e.preventDefault();try{w.setPointerCapture(e.pointerId)}catch(x){}const rect=w.getBoundingClientRect();const mv=ev=>{const p=1-(ev.clientY-rect.top-10)/Math.max(20,rect.height-20);v=Math.max(min,Math.min(max,min+Math.max(0,Math.min(1,p))*(max-min)));face();if(oninput)oninput(v)};mv(e);const up=()=>{w.removeEventListener('pointermove',mv);w.removeEventListener('pointerup',up);if(onchange)onchange(v)};w.addEventListener('pointermove',mv);w.addEventListener('pointerup',up)});
@@ -674,7 +697,7 @@ function buildKnobs(){const fx=$('fxKnobs');fx.append(bindKnob($('fxRev'),{label
  $('bpmKnob').appendChild(bindKnob($('bpm'),{label:'Tempo',step:1,fmt:v=>Math.round(v)+' BPM'}));
  $('swingKnob').appendChild(bindKnob($('swing'),{label:'Swing',step:1,fmt:v=>Math.round(v)+'%'}));
  $('swing').addEventListener('input',e=>{SET.swing=+e.target.value});
- const sy=$('synKnobs');sy.append(bindKnob($('cut'),{label:'Filter',fmt:v=>v>=1000?(v/1000).toFixed(1)+'k':Math.round(v)}),bindKnob($('res'),{label:'Reso',fmt:v=>Math.round(v)}),bindKnob($('att'),{label:'Attack',fmt:v=>v.toFixed(2)+'s'}),bindKnob($('dec'),{label:'Decay',fmt:v=>v.toFixed(2)+'s'}),bindKnob($('sus'),{label:'Sustain',fmt:v=>Math.round(v*100)+'%'}),bindKnob($('rel'),{label:'Release',fmt:v=>v.toFixed(1)+'s'}),bindKnob($('det'),{label:'Detune',step:1,fmt:v=>Math.round(v)+'¢'}),bindKnob($('glide'),{label:'Glide',fmt:v=>Math.round(v*1000)+'ms'}))}
+ const sy=$('synKnobs');sy.append(bindKnob($('cut'),{label:'Filter',log:1,fmt:v=>v>=1000?(v/1000).toFixed(1)+'k':Math.round(v)}),bindKnob($('res'),{label:'Reso',fmt:v=>Math.round(v)}),bindKnob($('att'),{label:'Attack',fmt:v=>v.toFixed(2)+'s'}),bindKnob($('dec'),{label:'Decay',fmt:v=>v.toFixed(2)+'s'}),bindKnob($('sus'),{label:'Sustain',fmt:v=>Math.round(v*100)+'%'}),bindKnob($('rel'),{label:'Release',fmt:v=>v.toFixed(1)+'s'}),bindKnob($('det'),{label:'Detune',step:1,fmt:v=>Math.round(v)+'¢'}),bindKnob($('glide'),{label:'Glide',fmt:v=>Math.round(v*1000)+'ms'}))}
 
 /* ---------- v4: toggles ---------- */
 function setSwing(v){SET.swing=Math.max(0,Math.min(40,+v||0));$('swing').value=SET.swing;refreshFaces();snap();return'swing '+SET.swing+'%'}
